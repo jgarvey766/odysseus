@@ -39,18 +39,34 @@ LOW_QUALITY_MARKERS = [
     "unable to extract",
     "completely unrelated",
     "boilerplate",
-    "cookie",
     "footer text",
-    "copyright",
+    # Phrases (not bare "cookie"/"copyright") so we still catch boilerplate
+    # like consent banners and footers without discarding legitimate findings
+    # that merely discuss cookies or copyright as their subject.
+    "cookie consent",
+    "cookie banner",
+    "cookie notice",
+    "copyright notice",
+    "copyright footer",
+    "all rights reserved",
+    # Common small-model extraction leakage: these are process narration, not
+    # evidence from the fetched page.
+    "the user wants me to extract",
+    "provided source data",
+    "i need to create",
+    "i will create",
+    "generic request",
 ]
 
 
 def is_low_quality(summary: str) -> bool:
     """Check if a finding summary indicates useless or irrelevant content."""
     try:
-        if not summary:
+        if not isinstance(summary, str) or not summary:
             return True
         low = summary.lower()
+        if low.strip() in {"(no content)", "no content", "(no relevant content)"}:
+            return True
         return any(marker in low for marker in LOW_QUALITY_MARKERS)
     except Exception:
         return False  # fail open
